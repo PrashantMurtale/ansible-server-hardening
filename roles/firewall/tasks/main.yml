@@ -1,0 +1,83 @@
+---
+# =============================================================================
+# FIREWALL ROLE - UFW (Ubuntu) or firewalld (RHEL)
+# =============================================================================
+
+# --- Debian/Ubuntu (UFW) ---
+- name: Install UFW (Debian/Ubuntu)
+  apt:
+    name: ufw
+    state: present
+  when: ansible_os_family == 'Debian' and firewall_enabled
+
+- name: Reset UFW to default
+  ufw:
+    state: reset
+  when: ansible_os_family == 'Debian' and firewall_enabled
+
+- name: Set UFW default policies
+  ufw:
+    direction: "{{ item.direction }}"
+    policy: "{{ item.policy }}"
+  loop:
+    - { direction: 'incoming', policy: 'deny' }
+    - { direction: 'outgoing', policy: 'allow' }
+  when: ansible_os_family == 'Debian' and firewall_enabled
+
+- name: Allow TCP ports (UFW)
+  ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ firewall_allowed_tcp_ports }}"
+  when: ansible_os_family == 'Debian' and firewall_enabled
+
+- name: Allow UDP ports (UFW)
+  ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: udp
+  loop: "{{ firewall_allowed_udp_ports }}"
+  when: ansible_os_family == 'Debian' and firewall_enabled and firewall_allowed_udp_ports | length > 0
+
+- name: Enable UFW
+  ufw:
+    state: enabled
+  when: ansible_os_family == 'Debian' and firewall_enabled
+
+# --- RHEL/CentOS (firewalld) ---
+- name: Install firewalld (RHEL/CentOS)
+  yum:
+    name: firewalld
+    state: present
+  when: ansible_os_family == 'RedHat' and firewall_enabled
+
+- name: Start and enable firewalld
+  systemd:
+    name: firewalld
+    state: started
+    enabled: yes
+  when: ansible_os_family == 'RedHat' and firewall_enabled
+
+- name: Allow TCP ports (firewalld)
+  firewalld:
+    port: "{{ item }}/tcp"
+    permanent: yes
+    state: enabled
+    immediate: yes
+  loop: "{{ firewall_allowed_tcp_ports }}"
+  when: ansible_os_family == 'RedHat' and firewall_enabled
+
+- name: Allow UDP ports (firewalld)
+  firewalld:
+    port: "{{ item }}/udp"
+    permanent: yes
+    state: enabled
+    immediate: yes
+  loop: "{{ firewall_allowed_udp_ports }}"
+  when: ansible_os_family == 'RedHat' and firewall_enabled and firewall_allowed_udp_ports | length > 0
+
+- name: Reload firewalld
+  command: firewall-cmd --reload
+  when: ansible_os_family == 'RedHat' and firewall_enabled
+  changed_when: false

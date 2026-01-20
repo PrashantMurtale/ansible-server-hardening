@@ -1,0 +1,33 @@
+# =============================================================================
+# Fail2Ban Jail Configuration
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[DEFAULT]
+# Ban settings
+bantime = {{ fail2ban_bantime }}
+findtime = {{ fail2ban_findtime }}
+maxretry = {{ fail2ban_maxretry }}
+
+# Email notifications (optional)
+destemail = root@localhost
+sender = fail2ban@{{ ansible_hostname }}
+mta = sendmail
+
+# Action
+banaction = iptables-multiport
+action = %(action_)s
+
+# Ignore local IPs
+ignoreip = 127.0.0.1/8 ::1
+
+{% for service in fail2ban_services %}
+[{{ service.name }}]
+enabled = {{ 'true' if service.enabled else 'false' }}
+port = {{ service.port }}
+filter = {{ service.name }}
+logpath = {{ service.logpath | default('/var/log/auth.log' if ansible_os_family == 'Debian' else '/var/log/secure') }}
+maxretry = {{ service.maxretry | default(fail2ban_maxretry) }}
+bantime = {{ service.bantime | default(fail2ban_bantime) }}
+
+{% endfor %}

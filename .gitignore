@@ -1,0 +1,26 @@
+# Ansible artifacts
+*.retry
+
+# Python
+__pycache__/
+*.py[cod]
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Secrets (never commit!)
+vault_password
+*.vault
+secrets.yml
+
+# Local inventory (use .example)
+inventory/hosts

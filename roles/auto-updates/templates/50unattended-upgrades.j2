@@ -1,0 +1,41 @@
+// =============================================================================
+// Unattended Upgrades Configuration
+// Managed by Ansible - Do not edit manually
+// =============================================================================
+
+Unattended-Upgrade::Allowed-Origins {
+    "${distro_id}:${distro_codename}";
+    "${distro_id}:${distro_codename}-security";
+    "${distro_id}ESMApps:${distro_codename}-apps-security";
+    "${distro_id}ESM:${distro_codename}-infra-security";
+{% if not auto_updates_security_only %}
+    "${distro_id}:${distro_codename}-updates";
+{% endif %}
+};
+
+// Packages to NOT auto-update (leave empty for all)
+Unattended-Upgrade::Package-Blacklist {
+};
+
+// Auto-fix interrupted dpkg
+Unattended-Upgrade::AutoFixInterruptedDpkg "true";
+
+// Split upgrade to minimize downtime
+Unattended-Upgrade::MinimalSteps "true";
+
+// Reboot settings
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if auto_updates_reboot else 'false' }}";
+Unattended-Upgrade::Automatic-Reboot-Time "02:00";
+
+// Email notifications
+{% if auto_updates_mail_to %}
+Unattended-Upgrade::Mail "{{ auto_updates_mail_to }}";
+Unattended-Upgrade::MailReport "on-change";
+{% endif %}
+
+// Remove unused dependencies
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+
+// Logging
+Unattended-Upgrade::SyslogEnable "true";

@@ -1,0 +1,34 @@
+---
+# =============================================================================
+# FAIL2BAN ROLE - Intrusion Prevention
+# =============================================================================
+
+- name: Install fail2ban (Debian/Ubuntu)
+  apt:
+    name: fail2ban
+    state: present
+  when: ansible_os_family == 'Debian' and fail2ban_enabled
+
+- name: Install fail2ban (RHEL/CentOS)
+  yum:
+    name: fail2ban
+    state: present
+    enablerepo: epel
+  when: ansible_os_family == 'RedHat' and fail2ban_enabled
+
+- name: Deploy fail2ban jail configuration
+  template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart fail2ban
+  when: fail2ban_enabled
+
+- name: Ensure fail2ban is started and enabled
+  systemd:
+    name: fail2ban
+    state: started
+    enabled: yes
+  when: fail2ban_enabled

@@ -1,0 +1,54 @@
+---
+# =============================================================================
+# SSH HARDENING ROLE
+# =============================================================================
+
+- name: Backup original sshd_config
+  copy:
+    src: /etc/ssh/sshd_config
+    dest: /etc/ssh/sshd_config.backup
+    remote_src: yes
+    force: no
+  changed_when: false
+
+- name: Deploy hardened sshd_config
+  template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: '0600'
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: Restart sshd
+
+- name: Ensure SSH service is running
+  systemd:
+    name: "{{ 'ssh' if ansible_os_family == 'Debian' else 'sshd' }}"
+    state: started
+    enabled: yes
+
+- name: Remove weak SSH host keys
+  file:
+    path: "/etc/ssh/{{ item }}"
+    state: absent
+  loop:
+    - ssh_host_dsa_key
+    - ssh_host_dsa_key.pub
+  notify: Restart sshd
+
+- name: Set correct permissions on SSH directory
+  file:
+    path: /etc/ssh
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Set correct permissions on SSH host keys
+  file:
+    path: "{{ item }}"
+    owner: root
+    group: root
+    mode: '0600'
+  with_fileglob:
+    - /etc/ssh/ssh_host_*_key
+  failed_when: false

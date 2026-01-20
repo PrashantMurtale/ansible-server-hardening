@@ -1,0 +1,7 @@
+---
+# Handlers for fail2ban role
+
+- name: Restart fail2ban
+  systemd:
+    name: fail2ban
+    state: restarted

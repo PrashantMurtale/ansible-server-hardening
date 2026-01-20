@@ -1,0 +1,90 @@
+---
+# =============================================================================
+# SECURITY AUDIT PLAYBOOK (Read-Only)
+# =============================================================================
+# This playbook checks the security posture without making changes.
+#
+# Usage:
+#   ansible-playbook -i inventory/hosts playbooks/security-audit.yml
+# =============================================================================
+
+- name: Security Audit
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Gather audit information
+      block:
+        - name: Check SSH configuration
+          shell: grep -E "^(PermitRootLogin|PasswordAuthentication|Port)" /etc/ssh/sshd_config || echo "Not configured"
+          register: ssh_config
+          changed_when: false
+
+        - name: Check open ports
+          shell: ss -tuln | grep LISTEN
+          register: open_ports
+          changed_when: false
+
+        - name: Check running services
+          shell: systemctl list-units --type=service --state=running --no-pager | head -20
+          register: running_services
+          changed_when: false
+
+        - name: Check fail2ban status
+          shell: systemctl is-active fail2ban || echo "Not installed"
+          register: fail2ban_status
+          changed_when: false
+          failed_when: false
+
+        - name: Check firewall status
+          shell: |
+            if command -v ufw &> /dev/null; then
+              ufw status
+            elif command -v firewall-cmd &> /dev/null; then
+              firewall-cmd --state
+            else
+              echo "No firewall found"
+            fi
+          register: firewall_status
+          changed_when: false
+
+        - name: Check users with sudo access
+          shell: getent group sudo wheel 2>/dev/null | cut -d: -f4 || echo "None found"
+          register: sudo_users
+          changed_when: false
+
+        - name: Check for unattended upgrades
+          shell: dpkg -l | grep unattended-upgrades || yum list installed | grep yum-cron || echo "Not installed"
+          register: auto_updates
+          changed_when: false
+          failed_when: false
+
+    - name: Display Security Audit Report
+      debug:
+        msg: |
+          ========================================
+          SECURITY AUDIT REPORT
+          Host: {{ inventory_hostname }}
+          OS: {{ ansible_distribution }} {{ ansible_distribution_version }}
+          ========================================
+
+          SSH CONFIGURATION:
+          {{ ssh_config.stdout }}
+
+          OPEN PORTS:
+          {{ open_ports.stdout }}
+
+          FIREWALL STATUS:
+          {{ firewall_status.stdout }}
+
+          FAIL2BAN STATUS:
+          {{ fail2ban_status.stdout }}
+
+          SUDO USERS:
+          {{ sudo_users.stdout }}
+
+          AUTO-UPDATES:
+          {{ auto_updates.stdout }}
+
+          ========================================

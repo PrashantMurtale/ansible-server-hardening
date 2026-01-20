@@ -1,0 +1,61 @@
+---
+# =============================================================================
+# MAIN HARDENING PLAYBOOK
+# =============================================================================
+# This playbook applies all security hardening roles to target servers.
+#
+# Usage:
+#   ansible-playbook -i inventory/hosts playbooks/site.yml
+#
+# To run specific roles only:
+#   ansible-playbook -i inventory/hosts playbooks/site.yml --tags ssh
+# =============================================================================
+
+- name: Apply Server Hardening
+  hosts: all
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Display target information
+      debug:
+        msg: "Hardening {{ inventory_hostname }} ({{ ansible_distribution }} {{ ansible_distribution_version }})"
+
+    - name: Verify supported OS
+      assert:
+        that:
+          - ansible_os_family in ['Debian', 'RedHat']
+        fail_msg: "This playbook only supports Debian/Ubuntu and RHEL/CentOS systems"
+
+  roles:
+    - role: common
+      tags: [common, base]
+
+    - role: users
+      tags: [users]
+
+    - role: ssh-hardening
+      tags: [ssh, ssh-hardening]
+
+    - role: firewall
+      tags: [firewall, ufw, firewalld]
+
+    - role: fail2ban
+      tags: [fail2ban, intrusion]
+
+    - role: auto-updates
+      tags: [updates, auto-updates]
+
+  post_tasks:
+    - name: Display completion message
+      debug:
+        msg: |
+          ========================================
+          SERVER HARDENING COMPLETE
+          ========================================
+          Host: {{ inventory_hostname }}
+          SSH Port: {{ ssh_port }}
+          Root Login: {{ ssh_permit_root_login }}
+          Firewall: {{ 'Enabled' if firewall_enabled else 'Disabled' }}
+          Fail2Ban: {{ 'Enabled' if fail2ban_enabled else 'Disabled' }}
+          ========================================

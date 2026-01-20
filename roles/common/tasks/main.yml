@@ -1,0 +1,86 @@
+---
+# =============================================================================
+# COMMON ROLE - Base system configuration
+# =============================================================================
+
+- name: Update apt cache (Debian/Ubuntu)
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  when: ansible_os_family == 'Debian'
+
+- name: Upgrade all packages (Debian/Ubuntu)
+  apt:
+    upgrade: safe
+  when: ansible_os_family == 'Debian'
+
+- name: Update yum cache (RHEL/CentOS)
+  yum:
+    update_cache: yes
+  when: ansible_os_family == 'RedHat'
+
+- name: Install common packages (Debian/Ubuntu)
+  apt:
+    name: "{{ common_packages }}"
+    state: present
+  when: ansible_os_family == 'Debian'
+
+- name: Install common packages (RHEL/CentOS)
+  yum:
+    name: "{{ common_packages }}"
+    state: present
+  when: ansible_os_family == 'RedHat'
+
+- name: Set timezone
+  timezone:
+    name: "{{ system_timezone }}"
+
+- name: Configure NTP service (systemd-timesyncd)
+  systemd:
+    name: systemd-timesyncd
+    state: started
+    enabled: yes
+  when: ansible_os_family == 'Debian'
+  failed_when: false
+
+- name: Disable unused filesystems
+  copy:
+    dest: /etc/modprobe.d/disable-filesystems.conf
+    content: |
+      # Disable unused filesystems (CIS Benchmark)
+      install cramfs /bin/true
+      install freevxfs /bin/true
+      install jffs2 /bin/true
+      install hfs /bin/true
+      install hfsplus /bin/true
+      install udf /bin/true
+    mode: '0644'
+
+- name: Set secure permissions on sensitive files
+  file:
+    path: "{{ item.path }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: '/etc/passwd', mode: '0644' }
+    - { path: '/etc/shadow', mode: '0640' }
+    - { path: '/etc/group', mode: '0644' }
+    - { path: '/etc/gshadow', mode: '0640' }
+  failed_when: false
+
+- name: Configure secure sysctl settings
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop:
+    # Network security
+    - { name: 'net.ipv4.conf.all.send_redirects', value: '0' }
+    - { name: 'net.ipv4.conf.default.send_redirects', value: '0' }
+    - { name: 'net.ipv4.conf.all.accept_redirects', value: '0' }
+    - { name: 'net.ipv4.conf.default.accept_redirects', value: '0' }
+    - { name: 'net.ipv4.conf.all.log_martians', value: '1' }
+    - { name: 'net.ipv4.icmp_echo_ignore_broadcasts', value: '1' }
+    - { name: 'net.ipv4.icmp_ignore_bogus_error_responses', value: '1' }
+    # Disable IP forwarding (unless needed)
+    - { name: 'net.ipv4.ip_forward', value: '0' }

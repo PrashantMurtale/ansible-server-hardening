@@ -1,0 +1,56 @@
+---
+# =============================================================================
+# AUTO-UPDATES ROLE - Automatic Security Updates
+# =============================================================================
+
+# --- Debian/Ubuntu ---
+- name: Install unattended-upgrades (Debian/Ubuntu)
+  apt:
+    name:
+      - unattended-upgrades
+      - apt-listchanges
+    state: present
+  when: ansible_os_family == 'Debian' and auto_updates_enabled
+
+- name: Configure unattended-upgrades
+  template:
+    src: 50unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/50unattended-upgrades
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_os_family == 'Debian' and auto_updates_enabled
+
+- name: Enable automatic updates
+  copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::Download-Upgradeable-Packages "1";
+      APT::Periodic::AutocleanInterval "7";
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_os_family == 'Debian' and auto_updates_enabled
+
+# --- RHEL/CentOS ---
+- name: Install yum-cron (RHEL/CentOS)
+  yum:
+    name: yum-cron
+    state: present
+  when: ansible_os_family == 'RedHat' and auto_updates_enabled
+
+- name: Configure yum-cron for security updates
+  lineinfile:
+    path: /etc/yum/yum-cron.conf
+    regexp: "^update_cmd"
+    line: "update_cmd = security"
+  when: ansible_os_family == 'RedHat' and auto_updates_enabled and auto_updates_security_only
+
+- name: Enable yum-cron service
+  systemd:
+    name: yum-cron
+    state: started
+    enabled: yes
+  when: ansible_os_family == 'RedHat' and auto_updates_enabled
