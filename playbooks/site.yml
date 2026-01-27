@@ -18,11 +18,11 @@
 
   pre_tasks:
     - name: Display target information
-      debug:
+      ansible.builtin.debug:
         msg: "Hardening {{ inventory_hostname }} ({{ ansible_distribution }} {{ ansible_distribution_version }})"
 
     - name: Verify supported OS
-      assert:
+      ansible.builtin.assert:
         that:
           - ansible_os_family in ['Debian', 'RedHat']
         fail_msg: "This playbook only supports Debian/Ubuntu and RHEL/CentOS systems"
@@ -34,7 +34,7 @@
     - role: users
       tags: [users]
 
-    - role: ssh-hardening
+    - role: ssh_hardening
       tags: [ssh, ssh-hardening]
 
     - role: firewall
@@ -43,12 +43,12 @@
     - role: fail2ban
       tags: [fail2ban, intrusion]
 
-    - role: auto-updates
+    - role: auto_updates
       tags: [updates, auto-updates]
 
   post_tasks:
     - name: Display completion message
-      debug:
+      ansible.builtin.debug:
         msg: |
           ========================================
           SERVER HARDENING COMPLETE

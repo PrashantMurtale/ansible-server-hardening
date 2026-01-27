@@ -4,20 +4,20 @@
 # =============================================================================
 
 - name: Install fail2ban (Debian/Ubuntu)
-  apt:
+  ansible.builtin.apt:
     name: fail2ban
     state: present
   when: ansible_os_family == 'Debian' and fail2ban_enabled
 
 - name: Install fail2ban (RHEL/CentOS)
-  yum:
+  ansible.builtin.dnf:
     name: fail2ban
     state: present
     enablerepo: epel
   when: ansible_os_family == 'RedHat' and fail2ban_enabled
 
 - name: Deploy fail2ban jail configuration
-  template:
+  ansible.builtin.template:
     src: jail.local.j2
     dest: /etc/fail2ban/jail.local
     owner: root
@@ -27,8 +27,8 @@
   when: fail2ban_enabled
 
 - name: Ensure fail2ban is started and enabled
-  systemd:
+  ansible.builtin.systemd:
     name: fail2ban
     state: started
-    enabled: yes
+    enabled: true
   when: fail2ban_enabled
