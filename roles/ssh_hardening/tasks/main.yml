@@ -4,15 +4,16 @@
 # =============================================================================
 
 - name: Backup original sshd_config
-  copy:
+  ansible.builtin.copy:
     src: /etc/ssh/sshd_config
     dest: /etc/ssh/sshd_config.backup
-    remote_src: yes
-    force: no
+    remote_src: true
+    force: false
+    mode: '0600'
   changed_when: false
 
 - name: Deploy hardened sshd_config
-  template:
+  ansible.builtin.template:
     src: sshd_config.j2
     dest: /etc/ssh/sshd_config
     owner: root
@@ -22,13 +23,13 @@
   notify: Restart sshd
 
 - name: Ensure SSH service is running
-  systemd:
+  ansible.builtin.systemd:
     name: "{{ 'ssh' if ansible_os_family == 'Debian' else 'sshd' }}"
     state: started
-    enabled: yes
+    enabled: true
 
 - name: Remove weak SSH host keys
-  file:
+  ansible.builtin.file:
     path: "/etc/ssh/{{ item }}"
     state: absent
   loop:
@@ -37,14 +38,14 @@
   notify: Restart sshd
 
 - name: Set correct permissions on SSH directory
-  file:
+  ansible.builtin.file:
     path: /etc/ssh
     owner: root
     group: root
     mode: '0755'
 
 - name: Set correct permissions on SSH host keys
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     owner: root
     group: root

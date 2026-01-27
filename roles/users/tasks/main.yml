@@ -4,50 +4,50 @@
 # =============================================================================
 
 - name: Create admin users
-  user:
+  ansible.builtin.user:
     name: "{{ item.name }}"
     groups: "{{ item.groups | default(['sudo']) }}"
     shell: "{{ item.shell | default('/bin/bash') }}"
     password: "{{ item.password_hash | default('!') }}"
-    create_home: yes
+    create_home: true
     state: present
   loop: "{{ admin_users }}"
   when: admin_users is defined and admin_users | length > 0
 
 - name: Set up SSH authorized keys for admin users
-  authorized_key:
+  ansible.posix.authorized_key:
     user: "{{ item.name }}"
     key: "{{ item.ssh_key }}"
     state: present
-    exclusive: no
+    exclusive: false
   loop: "{{ admin_users }}"
-  when: 
+  when:
     - admin_users is defined
     - item.ssh_key is defined
     - item.ssh_key | length > 0
 
 - name: Ensure admin users have sudo access without password
-  lineinfile:
+  ansible.builtin.lineinfile:
     path: /etc/sudoers.d/{{ item.name }}
     line: "{{ item.name }} ALL=(ALL) NOPASSWD:ALL"
-    create: yes
+    create: true
     mode: '0440'
     validate: 'visudo -cf %s'
   loop: "{{ admin_users }}"
-  when: 
+  when:
     - admin_users is defined
     - item.sudo | default(true)
 
 - name: Remove unnecessary system users
-  user:
+  ansible.builtin.user:
     name: "{{ item }}"
     state: absent
-    remove: yes
+    remove: true
   loop: "{{ users_to_remove | default([]) }}"
   failed_when: false
 
 - name: Set password aging policies
-  lineinfile:
+  ansible.builtin.lineinfile:
     path: /etc/login.defs
     regexp: "^{{ item.key }}"
     line: "{{ item.key }} {{ item.value }}"
@@ -57,8 +57,8 @@
     - { key: 'PASS_WARN_AGE', value: '14' }
 
 - name: Lock root account (optional - be careful!)
-  user:
+  ansible.builtin.user:
     name: root
-    password_lock: yes
+    password_lock: true
   when: ssh_permit_root_login == "no"
   tags: [never, lock-root]  # Only run when explicitly tagged

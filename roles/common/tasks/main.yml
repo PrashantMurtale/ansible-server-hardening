@@ -4,47 +4,47 @@
 # =============================================================================
 
 - name: Update apt cache (Debian/Ubuntu)
-  apt:
-    update_cache: yes
+  ansible.builtin.apt:
+    update_cache: true
     cache_valid_time: 3600
   when: ansible_os_family == 'Debian'
 
 - name: Upgrade all packages (Debian/Ubuntu)
-  apt:
+  ansible.builtin.apt:
     upgrade: safe
   when: ansible_os_family == 'Debian'
 
 - name: Update yum cache (RHEL/CentOS)
-  yum:
-    update_cache: yes
+  ansible.builtin.dnf:
+    update_cache: true
   when: ansible_os_family == 'RedHat'
 
 - name: Install common packages (Debian/Ubuntu)
-  apt:
+  ansible.builtin.apt:
     name: "{{ common_packages }}"
     state: present
   when: ansible_os_family == 'Debian'
 
 - name: Install common packages (RHEL/CentOS)
-  yum:
+  ansible.builtin.dnf:
     name: "{{ common_packages }}"
     state: present
   when: ansible_os_family == 'RedHat'
 
 - name: Set timezone
-  timezone:
+  community.general.timezone:
     name: "{{ system_timezone }}"
 
 - name: Configure NTP service (systemd-timesyncd)
-  systemd:
+  ansible.builtin.systemd:
     name: systemd-timesyncd
     state: started
-    enabled: yes
+    enabled: true
   when: ansible_os_family == 'Debian'
   failed_when: false
 
 - name: Disable unused filesystems
-  copy:
+  ansible.builtin.copy:
     dest: /etc/modprobe.d/disable-filesystems.conf
     content: |
       # Disable unused filesystems (CIS Benchmark)
@@ -57,7 +57,7 @@
     mode: '0644'
 
 - name: Set secure permissions on sensitive files
-  file:
+  ansible.builtin.file:
     path: "{{ item.path }}"
     mode: "{{ item.mode }}"
   loop:
@@ -68,11 +68,11 @@
   failed_when: false
 
 - name: Configure secure sysctl settings
-  sysctl:
+  ansible.posix.sysctl:
     name: "{{ item.name }}"
     value: "{{ item.value }}"
     state: present
-    reload: yes
+    reload: true
   loop:
     # Network security
     - { name: 'net.ipv4.conf.all.send_redirects', value: '0' }
